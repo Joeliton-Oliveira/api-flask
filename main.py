@@ -91,56 +91,41 @@ def main():
     vendas_vals_plot = vendas[:len(vendas_dias_uteis)]
 
     # ======================
-    # 📈 PROJEÇÃO HÍBRIDA REALISTA (limitada)
+    # 📈 PROJEÇÃO LINEAR (FÓRMULA DA IMAGEM)
     # ======================
+    # Fórmula: Projeção de Vendas = (Vendas Realizadas / Dias Úteis Passados) × Total de Dias Úteis
     proj_dias_plot, proj_vals_plot = [], []
-    janela = 3  # média móvel de 3 dias
     
-    # Calcula projeção para cada dia até hoje
-    num_vendas = len(vendas_vals_plot)
-    for i in range(num_vendas):
-        start = max(0, i - janela + 1)
-        y_window = vendas[start:i + 1]
-        if len(y_window) > 0:
-            pesos = np.arange(1, len(y_window) + 1)
-            media_ponderada = np.average(y_window, weights=pesos)
-        else:
-            media_ponderada = 0.0
-        proj_dias_plot.append(dias_uteis[i].day)
-        proj_vals_plot.append(round(float(media_ponderada), 6))
-
-    # 🔹 Calcula tendência real e penalização
-    if len(vendas_vals_plot) >= 3:
-        vendas_reais_ultimos = vendas_vals_plot[-3:]
-        if vendas_reais_ultimos[0] > 0:
-            tendencia_real = (vendas_reais_ultimos[-1] - vendas_reais_ultimos[0]) / vendas_reais_ultimos[0]
-        else:
-            tendencia_real = 0.0
+    # Dados para a projeção
+    vendas_realizadas = sum(vendas_vals_plot)
+    dias_uteis_passados = len(vendas_vals_plot)
+    
+    # Calcula a média diária de vendas
+    if dias_uteis_passados > 0:
+        media_diaria_vendas = vendas_realizadas / dias_uteis_passados
     else:
-        tendencia_real = 0.0
-
-    dias_sem_venda_consecutivos = 0
-    for v in reversed(vendas_vals_plot[-3:]):
-        if v == 0:
-            dias_sem_venda_consecutivos += 1
-        else:
-            break
-
-    penalizacao = dias_sem_venda_consecutivos * 0.05
-    tendencia_real -= penalizacao
-
-    # 🔹 Projeta apenas 2 dias úteis após o dia atual
+        media_diaria_vendas = 0.0
+    
+    # Projeção mensal total (segundo a fórmula da imagem)
+    projecao_total_mes = media_diaria_vendas * total_dias_uteis
+    
+    print(f"\n📊 PROJEÇÃO LINEAR (FÓRMULA DA IMAGEM):")
+    print(f"   Vendas Realizadas: R$ {vendas_realizadas:,.2f}")
+    print(f"   Dias Úteis Passados: {dias_uteis_passados}")
+    print(f"   Média Diária: R$ {media_diaria_vendas:,.2f}")
+    print(f"   Projeção Total do Mês: R$ {projecao_total_mes:,.2f}\n")
+    
+    # Para cada dia do mês, a projeção diária é a média (constante)
+    for i, d in enumerate(dias_uteis):
+        if d <= hoje:
+            proj_dias_plot.append(d.day)
+            proj_vals_plot.append(round(float(media_diaria_vendas), 6))
+    
+    # Projeta os próximos 2 dias úteis (mantém a média)
     dias_pos_hoje = [d for d in dias_uteis if d > hoje][:2]
-    for idx, d in enumerate(dias_pos_hoje):
-        if tendencia_real > 0:
-            fator = 1 + (0.04 * (idx + 1))
-        elif tendencia_real < 0:
-            fator = 1 - (0.04 * (idx + 1))
-        else:
-            fator = 1
-        novo_valor = proj_vals_plot[-1] * fator
+    for d in dias_pos_hoje:
         proj_dias_plot.append(d.day)
-        proj_vals_plot.append(round(float(novo_valor), 6))
+        proj_vals_plot.append(round(float(media_diaria_vendas), 6))
 
     # ======================
     # 📊 DESEMPENHO (novo módulo)
