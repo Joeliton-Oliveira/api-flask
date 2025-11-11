@@ -3,7 +3,6 @@
 from datetime import date
 from typing import List
 
-
 def analisar_desempenho(meta_total: float, dias_uteis: List[date], vendas: List[float], data_referencia: date) -> dict:
     """
     Analisa o desempenho das vendas até a data de referência.
@@ -65,6 +64,15 @@ def analisar_desempenho(meta_total: float, dias_uteis: List[date], vendas: List[
     restante_meta_total = round(meta_total - vendas_ate_agora, 2)
     meta_restante_esperada = round(meta_diaria * total_restantes, 2)
 
+    # Projeção de vendas pela fórmula da imagem:
+    # Projeção = (Vendas Realizadas / Dias Úteis Passados) * Total de Dias Úteis
+    if total_passados > 0:
+        media_diaria_realizada = vendas_ate_agora / total_passados
+        projecao_formula_img = media_diaria_realizada * total_dias_uteis
+    else:
+        media_diaria_realizada = 0.0
+        projecao_formula_img = 0.0
+
     # Retorno final no formato exato desejado
     return {
         "ano": data_referencia.year,
@@ -83,6 +91,7 @@ def analisar_desempenho(meta_total: float, dias_uteis: List[date], vendas: List[
         "situacao": situacao,
         "restante_meta_total": restante_meta_total,
         "meta_restante_esperada": meta_restante_esperada,
+        "projecao_formula_img": round(projecao_formula_img, 2),
         "dias_uteis_passados": total_passados,
         "dias_uteis_restantes": total_restantes
     }
